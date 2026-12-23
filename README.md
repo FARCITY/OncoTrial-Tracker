@@ -4,6 +4,25 @@
 
 Search and bookmark oncology trial registrations.
 
+## v0.3 · 试验与论文对照
+
+沿 5 个登记号回看论文，区分长期随访与独立试验。 仅查询所选主题涉及的登记号。记录未返回时保留已有数据。UNKNOWN 表示状态不明，不能推断试验已经结束。
+
+打开 index.html，在顶部选择主题，点击「载入登记快照」即可离线体验。使用「刷新指定登记」访问公开服务。离线样例采集于 2026-12-23。
+
+| 阅读主题 | 研究设计 | PubMed | 摘要列出的登记号 |
+| --- | --- | --- | --- |
+| 双靶点 CAR-T 初期报告 | 单臂 I/IIa 期 | [32556247](https://pubmed.ncbi.nlm.nih.gov/32556247/) | [NCT03097770](https://clinicaltrials.gov/study/NCT03097770) |
+| 双靶点 CAR-T 五年随访 | 单中心单臂长期随访 | [41804087](https://pubmed.ncbi.nlm.nih.gov/41804087/) | [NCT03097770](https://clinicaltrials.gov/study/NCT03097770) |
+| 复发难治 B 细胞淋巴瘤的新队列 | 开放标签、非随机 I/II 期 | [41986386](https://pubmed.ncbi.nlm.nih.gov/41986386/) | [NCT04697940](https://clinicaltrials.gov/study/NCT04697940) |
+| 既往未用 PD-1 抑制剂的患者 | 随机 II 期延长随访 | [33820822](https://pubmed.ncbi.nlm.nih.gov/33820822/) | [NCT02961101](https://clinicaltrials.gov/study/NCT02961101) · [NCT03250962](https://clinicaltrials.gov/study/NCT03250962) |
+| PD-1 单药后进展或复发 | 既往治疗后队列 | [33674274](https://pubmed.ncbi.nlm.nih.gov/33674274/) | [NCT02961101](https://clinicaltrials.gov/study/NCT02961101) · [NCT03250962](https://clinicaltrials.gov/study/NCT03250962) |
+| 胆道肿瘤中的 EGFR CAR-T | I 期临床研究 | [29138340](https://pubmed.ncbi.nlm.nih.gov/29138340/) | [NCT01869166](https://clinicaltrials.gov/study/NCT01869166) |
+| 转移性胰腺癌中的 EGFR CAR-T | I 期临床研究 | [32527643](https://pubmed.ncbi.nlm.nih.gov/32527643/) | [NCT01869166](https://clinicaltrials.gov/study/NCT01869166) |
+| 胆道肿瘤免疫治疗与基线血钠 | 回顾性队列 | [40679256](https://pubmed.ncbi.nlm.nih.gov/40679256/) | 摘要未列出 |
+
+专题表的每行对应一篇论文。导出的对照表按论文与登记号逐对展开，未列登记号者保留空值。多篇报告可能存在参与者重叠，不能直接相加。独立文献整理，依据作者 Weidong Han 与解放军总医院单位信息筛选。仅供学习，未获作者或机构背书。
+
 **v0.2**　按 NCT 登记号对照两次检索，区分状态变化、其他登记更新、新增命中和未命中。 [查看更新记录](CHANGELOG.md)
 
 Compare two snapshots by NCT ID and download changes as CSV.
