@@ -22,4 +22,12 @@ assert.throws(()=>ctx.parse('a,b\n"open,2'));
 assert.throws(()=>ctx.loadData([],'empty'));
 assert.throws(()=>ctx.loadData([{}],'bad'));
 assert.equal(vm.runInContext('data.length',ctx),0);
+// v0.2
+const [a,b,c]=rows, d=ctx.snapshotDiff([a,b],[{...a,status:'TEST'},c]);
+assert.equal(d.length,3);
+assert.equal(d[0].change,'状态变化');
+assert.equal(d[1].change,'本次新增命中');
+assert.equal(d[2].change,'本次未命中');
+assert.equal(ctx.snapshotDiff(rows,rows).length,0);
+assert.equal(ctx.snapshotDiff([a],[{...a,phase:'TEST'}])[0].change,'登记更新');
 console.log("PASS OncoTrial-Tracker");
