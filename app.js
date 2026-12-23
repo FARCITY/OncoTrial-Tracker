@@ -42,6 +42,7 @@ function comparison(rows){
   return panel('两次检索对比',body);
 }
 function setup(){
+  mountTopics();
   try{stars=new Set(JSON.parse(localStorage.getItem(NAME)||'[]'));}catch{}
   $('view').onclick=e=>{
     if(e.target.id==='pin'){baseline={label:origin,rows:data.slice()};refresh();return;}
@@ -60,5 +61,82 @@ function render(rows){
   check(rows.every(r=>/^NCT\d{8}$/.test(r.nct)&&r.status&&r.title&&r.updated),'请按模板检查 NCT、状态、标题及日期');
   const a=rows.filter(r=>(!$('only').checked||stars.has(r.nct))&&(!$('recruit').checked||r.status==='RECRUITING')&&r.title.toLowerCase().includes($('find').value.trim().toLowerCase())).sort((a,b)=>b.updated.localeCompare(a.updated));
   return {rows:a,html:cards([['匹配试验',a.length],['正在招募',count(a,r=>r.status==='RECRUITING')],['列表内已关注',count(a,r=>stars.has(r.nct))]])+
-  comparison(rows)+panel('登记记录 · 按最近更新排序',a.map(r=>'<article><div class="row"><a href="https://clinicaltrials.gov/study/'+r.nct+'" target="_blank" rel="noopener">'+r.nct+' ↗</a><button data-star="'+r.nct+'">'+(stars.has(r.nct)?'★ 已关注':'☆ 关注')+'</button></div><p><b>'+esc(r.title)+'</b></p><mark>'+esc(r.status)+'</mark>　<small>'+esc(r.phase)+'　更新 '+esc(r.updated)+'</small></article>').join('')||'没有符合条件的记录。关注筛选仅覆盖当前数据集。')};
+  comparison(rows)+panel('登记记录 · 按最近更新排序',a.map(r=>'<article><div class="row"><a href="https://clinicaltrials.gov/study/'+r.nct+'" target="_blank" rel="noopener">'+r.nct+' ↗</a><button data-star="'+r.nct+'">'+(stars.has(r.nct)?'★ 已关注':'☆ 关注')+'</button></div><p><b>'+esc(r.title)+'</b></p><mark>'+esc(r.status)+'</mark>　<small>'+esc(r.phase)+'　更新 '+esc(r.updated)+'</small>'+trialNote(r.nct)+'</article>').join('')||'没有符合条件的记录。关注筛选仅覆盖当前数据集。')};
+}
+
+const IS_PAPER=false;
+function topicPapers(index){
+  return TOPICS.papers.filter(p=>!index||p.group===index-1);
+}
+function topicIDs(index){
+  return [...new Set(topicPapers(index).flatMap(p=>p.ids))];
+}
+function topicTrials(index){
+  return TOPICS.sample.filter(r=>topicIDs(index).includes(r.nct));
+}
+function topicMatrix(index){
+  return topicPapers(index).flatMap(p=>(p.ids.length?p.ids:['']).map(id=>({
+    topic:TOPICS.groupNames[p.group],pmid:p.pmid,nct:id,study_design:p.design,
+    question:p.question,pubmed:'https://pubmed.ncbi.nlm.nih.gov/'+p.pmid+'/',
+    registration:id?'https://clinicaltrials.gov/study/'+id:''
+  })));
+}
+function paperTags(id){
+  const p=TOPICS.papers.find(r=>r.pmid===id);
+  return p?[p.label,p.design,p.question,...p.ids].join(' · '):'';
+}
+function paperNote(id){
+  const p=TOPICS.papers.find(r=>r.pmid===id);
+  if(!p)return '';
+  const links=p.ids.map(x=>'<a target="_blank" rel="noopener" href="https://clinicaltrials.gov/study/'+x+'">'+x+' ↗</a>').join('　');
+  return '<div class="study"><b>'+esc(p.label)+'</b>　'+esc(p.design)+'<p>'+esc(p.question)+'</p>'+(links||'摘要未列出登记号')+'</div>';
+}
+function trialNote(id){
+  const items=TOPICS.papers.filter(p=>p.ids.includes(id));
+  if(!items.length)return '';
+  return '<div class="study">相关报告 · '+items.map(p=>'<a target="_blank" rel="noopener" href="https://pubmed.ncbi.nlm.nih.gov/'+p.pmid+'/">'+p.date.slice(0,4)+' '+esc(p.label)+' ↗</a>').join('　')+'</div>';
+}
+async function topicOnline(index){
+  const articles=topicPapers(index);
+  if(IS_PAPER){
+    const query='SRC:MED AND ('+articles.map(p=>'EXT_ID:'+p.pmid).join(' OR ')+')';
+    const list=unpack(await getJSON(api,{query,format:'json',pageSize:15,resultType:'core'}));
+    const matched=articles.map(p=>list.find(r=>r.pmid===p.pmid)||p);
+    check(matched.some(r=>r.abstract),'未获取到摘要');
+    return [matched,'Europe PMC · 已返回 '+count(matched,r=>r.abstract)+' / '+articles.length+' 篇摘要，缺失项保留题录'];
+  }
+  const ids=topicIDs(index);
+  const params={'filter.ids':ids.join(','),fields:'NCTId,BriefTitle,OverallStatus,Phase,LastUpdatePostDate'};
+  let j;
+  try{j=await getJSON(api,params);}catch{j=await getJSON(api.replace('www.',''),params);}
+  const list=unpack(j);
+  check(ids.every(id=>list.some(r=>r.nct===id))&&ids.length===list.length,'部分登记未返回，未替换当前列表');
+  return [list,'ClinicalTrials.gov · 按专题登记号实时查询'];
+}
+function mountTopics(){
+  const selected=()=>Number($('topic').value);
+  const describe=()=>{
+    const k=selected();
+    $('topicInfo').textContent='所选范围 · '+topicPapers(k).length+' 篇论文 / '+topicIDs(k).length+' 个登记号。'+
+    (IS_PAPER?'专题不受普通检索日期限制，留意同一登记号下的人群重叠。':'部分记录的 UNKNOWN 表示状态不明，请核对登记日期。')+' 对照表按所选范围导出。';
+  };
+  describe();$('topic').onchange=describe;
+  $('topicExport').onclick=()=>save('evidence-map.csv',csv(topicMatrix(selected())));
+  const apply=(rows,label,k)=>{
+    $('find').value='';
+    if(IS_PAPER)$('reading').value='全部';
+    else{$('only').checked=false;$('recruit').checked=false;}
+    loadData(rows,label+' · '+(TOPICS.groupNames[k-1]||'全部主题'));
+  };
+  $('topicLoad').onclick=()=>run(()=>{
+    const k=selected();
+    apply(IS_PAPER?topicPapers(k).map(({pmid,title,date,journal,abstract})=>({pmid,title,date,journal,abstract})):topicTrials(k),'专题快照 · 2026-12-23',k);
+  });
+  $('topicFetch').onclick=()=>run(async()=>{
+    const k=selected(),id=++requestId;
+    $('topicFetch').disabled=true;setStatus('正在核对公开记录…');
+    try{const [rows,label]=await topicOnline(k);if(id===requestId)apply(rows,label,k);}
+    catch(e){if(id===requestId)throw e;}
+    finally{$('topicFetch').disabled=false;}
+  });
 }
